@@ -306,6 +306,7 @@ $packageRoot = $PSScriptRoot
 $payloadArchive = Join-Path $packageRoot "payload.zip"
 $configRoot = Join-Path $packageRoot "config"
 $manifestPath = Join-Path $packageRoot "manifest.sha256"
+$conEmuSetupPath = Join-Path $packageRoot "tools\conemu-vim.ps1"
 
 if ([string]::IsNullOrWhiteSpace($TargetProfile)) {
     throw "The target user profile could not be determined."
@@ -325,6 +326,8 @@ if ($isCurrentUserProfile -and -not [string]::IsNullOrWhiteSpace($env:LOCALAPPDA
 else {
     $localAppData = Join-Path $TargetProfile "AppData\Local"
 }
+$roamingAppData = if ($isCurrentUserProfile -and $env:APPDATA) { $env:APPDATA } else { Join-Path $TargetProfile "AppData\Roaming" }
+$conEmuConfigs = @("ConEmu.xml", ".ConEmu.xml") | ForEach-Object { Join-Path $roamingAppData $_ }
 
 $runtimeTarget = Join-Path $localAppData "Programs\spf13-vim\vim81"
 $capsCtrlTarget = Join-Path $localAppData "Programs\spf13-vim\tools\capsctrl.exe"
@@ -342,7 +345,7 @@ $targetPaths = @(
     $pluginTarget,
     $runtimeTarget,
     $capsCtrlTarget
-)
+) + $conEmuConfigs + @(".bashrc", ".bash_profile", ".bash_login", ".profile").ForEach({ Join-Path $TargetProfile $_ })
 $transactionRoot = Join-Path $TargetProfile ".spf13-vim-install-transaction"
 $stageRoot = Join-Path $transactionRoot "stage"
 $commitJournalPath = Join-Path $transactionRoot "commit.json"
@@ -375,6 +378,7 @@ try {
         (Join-Path $configRoot ".vimrc.before"),
         (Join-Path $configRoot ".vimrc.bundles"),
         (Join-Path $configRoot ".vimrc.local"),
+        $conEmuSetupPath,
         $payloadArchive,
         $manifestPath
     )
@@ -483,6 +487,24 @@ try {
     $runtimeStage = $vimSource
     if ($installBundledVim) {
         Write-Host "No compatible existing Vim was found; the bundled Vim runtime will be installed."
+    }
+
+    $conEmuDeployments = @()
+    if ($installBundledVim -or ($vimCapability.Version -eq 801 -and -not $vimCapability.Win32Unix)) {
+        . $conEmuSetupPath
+        $conEmuVim = if ($installBundledVim) { Join-Path $runtimeTarget "vim.exe" } else { $vimExe }
+        $programRoots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+        $hasConEmu = $null -ne ($conEmuConfigs | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1) -or
+            ($isCurrentUserProfile -and $null -ne (Get-Process -Name ConEmu,ConEmu64 -ErrorAction SilentlyContinue | Select-Object -First 1)) -or
+            $null -ne ($programRoots | Where-Object { Test-Path -LiteralPath (Join-Path $_ "ConEmu\ConEmu.exe") } | Select-Object -First 1)
+        if ($hasConEmu) {
+            $hasGitBash = $null -ne (@($programRoots) + $localAppData | Where-Object {
+                (Test-Path -LiteralPath (Join-Path $_ "Git\bin\bash.exe")) -or
+                (Test-Path -LiteralPath (Join-Path $_ "Programs\Git\bin\bash.exe"))
+            } | Select-Object -First 1)
+            $conEmuDeployments = @(Stage-ConEmuVim -VimPath $conEmuVim -StageRoot $stageRoot -TargetProfile $TargetProfile -ConEmuConfigs $conEmuConfigs -GitBashAvailable $hasGitBash)
+            $fileDeployments += $conEmuDeployments
+        }
     }
 
     $oldUserPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -729,6 +751,9 @@ try {
     }
     if ($pathChanged) {
         Write-Host "Open a new Command Prompt or PowerShell window before using the 'vim' command."
+    }
+    if ($conEmuDeployments.Count -gt 0) {
+        Write-Host "Restart ConEmu. Type vim to use the Vim 8.1 compatibility launcher."
     }
     $installMutex.ReleaseMutex()
     $mutexAcquired = $false

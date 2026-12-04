@@ -44,6 +44,18 @@ Caps Lock→左 Ctrl 是包内可选功能，并且默认安装。若不需要�
 
 如果文字显示成方框而不是乱码，表示目标电脑缺少中文字体。请在 Windows“可选功能”中安装中文补充字体，或使用支持中文字体的 Windows Terminal/gVim。
 
+### Vim 8.1 在 ConEmu 中打开后整屏空白
+
+安装器检测到 ConEmu 和原生 Vim 8.1 时，会为 ConEmu 的 Git Bash 和使用标准用户 XML 设置的 CMD 标签页配置 `vim`。完全关闭并重开 ConEmu 后，直接输入 `vim` 或 `vim 文件名` 即可。ConEmu 会自动打开一个 Vim 标签页，并对这次启动跳过 `ConEmuHk`。旧启动文件与 Vim 配置一起备份。
+
+如果 ConEmu 的 CMD 标签页采用注册表或便携版自定义设置，可在 ConEmu **Settings → Environment** 添加下面这行，把路径换成普通 CMD 中能正常运行的 Vim 8.1：
+
+```bat
+alias vim="C:\Program Files (x86)\Vim\vim81\vim.exe" -new_console:nh0i $*
+```
+
+如果无配置启动能显示、加载配置后才空白，可以在 Vim 启动参数中临时加入 `--cmd "let g:spf13_skip_conemu_codepage = 1"`，排查代码页切换。
+
 ## 安装被中断时
 
 安装程序采用“先暂存、后切换”的方式：
