@@ -378,6 +378,7 @@ try {
         (Join-Path $configRoot ".vimrc.before"),
         (Join-Path $configRoot ".vimrc.bundles"),
         (Join-Path $configRoot ".vimrc.local"),
+        (Join-Path $configRoot "spf13-after.vim"),
         $conEmuSetupPath,
         $payloadArchive,
         $manifestPath
@@ -483,6 +484,9 @@ try {
     }
 
     $pluginStage = $pluginSource
+    $afterPlugin = Join-Path $pluginStage "after\plugin"
+    New-Item -ItemType Directory -Path $afterPlugin -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $configRoot "spf13-after.vim") -Destination $afterPlugin -Force
 
     $runtimeStage = $vimSource
     if ($installBundledVim) {

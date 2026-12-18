@@ -1,6 +1,6 @@
 # spf13-vim Windows 离线部署包
 
-这个文件夹包含当前电脑上的 spf13-vim 配置、全部插件、个人配置，以及 Vim 8.1（32 位）运行环境。插件和 Vim 运行时的数千个小文件已经封装在单个 `payload.zip` 中，以加快 GitHub 下载包的解压和电脑间复制；4 个可维护配置保留在 `config` 目录中。
+这个文件夹包含当前电脑上的 spf13-vim 配置、全部插件、个人配置，以及 Vim 8.1（32 位）运行环境。插件和 Vim 运行时的数千个小文件已经封装在单个 `payload.zip` 中，以加快 GitHub 下载包的解压和电脑间复制；可维护配置保留在 `config` 目录中。
 
 ## 在另一台 Windows 电脑上安装
 
@@ -25,11 +25,17 @@ Caps Lock→左 Ctrl 是包内可选功能，并且默认安装。若不需要�
 - 默认安装一个很小的 Caps→Ctrl 助手；它只接受 `vim.exe`/`gvim.exe`，并随对应 Vim 退出。
 - 在 ConEmu 中运行 `vim.exe` 时，映射只在启动 Vim 的 ConEmu 窗口位于前台时生效；切走后立即恢复 Caps Lock。
 - 安装器会实际检查找到的每一个 `vim.exe`，并在屏幕上打印版本、功能以及选择或跳过的原因；不会因为 PATH 中较旧的 Vim 7.3 排在前面而误用它。
-- Vim 7.4 或更高版本、UTF-8/多字节支持是必需条件；默认 Caps→Ctrl 功能还需要 Vim 的任务支持。Vim 8.2.1066 或更高版本会自动避开不兼容的旧 `neocomplete`，改用 Vim 原生补全，同时保留 snippets。
+- Vim 7.4 或更高版本、UTF-8/多字节支持是必需条件；默认 Caps→Ctrl 功能还需要 Vim 的任务支持。
 - 如果电脑已有兼容 Vim，就继续使用它；如果没有，就把随包附带的 Vim 安装到：
   `%LOCALAPPDATA%\Programs\spf13-vim\vim81`
 - 安装附带 Vim 时，会把该目录加入当前用户的 PATH。
 - 部署完成后执行一次静默启动检查。
+
+## Python 检查与补全
+
+- 保存 Python 文件时不再自动运行 Pylint、Flake8 或 Python-mode 的重复检查，因此不再提示关键字参数等号两边的空格或变量名不符合 `snake_case`。不会改写变量名或参数格式。
+- Vim 8.0.0902 及以上且支持后台任务时，使用 PATH 中的 `python` 或 `python3` 在后台检查语法，不执行被编辑的代码。语法错误仍会标在对应行，修正并保存后清除。没有可用解释器时跳过。可在 `~/.vimrc.before.local` 加入 `let g:spf13_python_async_check = 0` 关闭后台检查。
+- 没有 Lua（包括包内 Vim 8.1）或 Vim 版本达到 8.2.1066 时，跳过旧版 neocomplete。插入模式下用 `Ctrl+N` / `Ctrl+P` 补全单词，`Ctrl+K` 展开代码片段。Git Bash 自带的 Vim 不加载依赖嵌入式 Python 的 Python-mode。
 
 ## 中文编码兼容（Windows 10/11）
 
@@ -40,7 +46,7 @@ Caps Lock→左 Ctrl 是包内可选功能，并且默认安装。若不需要�
 - 空白符和状态栏使用 ASCII 字符，避免部分字体或 `ambiwidth=double` 环境触发 `E474: Invalid argument: listchars`。
 - gVim 会从新宋体、宋体、微软雅黑中选择目标电脑可用的中文字体。
 - Windows/ConEmu 启动 Vim 时，不再因当前目录不是 Git 仓库显示 `not a git repository`，也不会调用 Windows 不提供的 `uname`。
-- Python 文件保存后的 Syntastic 语法检查会按 UTF-8 或文件头部的 `coding:` 声明读取源码，不再错误地使用系统 GBK 编码而触发 `UnicodeDecodeError`。
+- Python 语法检查会按 UTF-8 或文件头部的 `coding:` 声明读取源码，不再错误地使用系统 GBK 编码而触发 `UnicodeDecodeError`。
 
 如果文字显示成方框而不是乱码，表示目标电脑缺少中文字体。请在 Windows“可选功能”中安装中文补充字体，或使用支持中文字体的 Windows Terminal/gVim。
 

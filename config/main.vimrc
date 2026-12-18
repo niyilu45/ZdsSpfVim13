@@ -123,7 +123,8 @@
 
     "set autowrite                       " Automatically write a file when leaving a modified buffer
     set shortmess+=filmnrxoOtT          " Abbrev. of messages (avoids 'hit enter')
-    set viewoptions=folds,options,cursor,unix,slash " Better Unix / Windows compatibility
+    " Keep cursor and folds, not stale mappings/options from other Vim builds.
+    set viewoptions=folds,cursor,unix,slash
     set virtualedit=onemore             " Allow for cursor beyond last character
     set history=1000                    " Store a ton of history (default is 20)
     set spell                           " Spell checking on
@@ -467,7 +468,6 @@
             let g:go_highlight_build_constraints = 1
             let g:go_fmt_command = "goimports"
             let g:syntastic_go_checkers = ['golint', 'govet', 'errcheck']
-            let g:syntastic_mode_map = { 'mode': 'active', 'passive_filetypes': ['go'] }
             au FileType go nmap <Leader>s <Plug>(go-implements)
             au FileType go nmap <Leader>i <Plug>(go-info)
             au FileType go nmap <Leader>e <Plug>(go-rename)
@@ -631,14 +631,28 @@
         let g:vim_json_syntax_conceal = 0
     " }
 
+    " Python checking {
+        " Syntastic normally runs python, flake8 and pylint synchronously
+        " until one reports an issue. Keep :SyntasticCheck syntax-only.
+        let g:syntastic_python_checkers = ['python']
+        if !exists('g:syntastic_mode_map')
+            let g:syntastic_mode_map = {'mode': 'active', 'passive_filetypes': ['python']}
+            if count(g:spf13_bundle_groups, 'go')
+                call add(g:syntastic_mode_map.passive_filetypes, 'go')
+            endif
+        endif
+    " }
+
     " PyMode {
-        " Disable if python support not present
-        if !has('python') && !has('python3')
+        " Python-mode requires embedded Python 3. Git Bash's MSYS Vim can
+        " find a native Windows DLL without being able to initialize it.
+        if has('win32unix') || !has('python3') || !executable('python3')
             let g:pymode = 0
         endif
 
         if isdirectory(expand("~/.vim/bundle/python-mode"))
-            let g:pymode_lint_checkers = ['pyflakes']
+            " Do not start a second linter on write or cursor movement.
+            let g:pymode_lint = 0
             let g:pymode_trim_whitespaces = 0
             let g:pymode_options = 0
             let g:pymode_rope = 0
@@ -763,6 +777,7 @@
                     \ !get(g:, 'spf13_legacy_neocomplete_disabled', 0)
             let g:acp_enableAtStartup = 0
             let g:neocomplete#enable_at_startup = 1
+            let g:neocomplete#auto_complete_delay = 150
             let g:neocomplete#enable_smart_case = 1
             let g:neocomplete#enable_auto_delimiter = 1
             let g:neocomplete#max_list = 15
@@ -981,7 +996,7 @@
             autocmd FileType css setlocal omnifunc=csscomplete#CompleteCSS
             autocmd FileType html,markdown setlocal omnifunc=htmlcomplete#CompleteTags
             autocmd FileType javascript setlocal omnifunc=javascriptcomplete#CompleteJS
-            autocmd FileType python setlocal omnifunc=pythoncomplete#Complete
+            " Leave Python to its ftplugin and the compatibility check in after/plugin.
             autocmd FileType xml setlocal omnifunc=xmlcomplete#CompleteTags
             autocmd FileType ruby setlocal omnifunc=rubycomplete#Complete
             autocmd FileType haskell setlocal omnifunc=necoghc#omnifunc
@@ -996,6 +1011,10 @@
 
             " Use honza's snippets.
             let g:neosnippet#snippets_directory='~/.vim/bundle/vim-snippets/snippets'
+            if get(g:, 'spf13_legacy_neocomplete_disabled', 0) && !exists('g:spf13_no_neosnippet_expand')
+                imap <C-k> <Plug>(neosnippet_expand_or_jump)
+                smap <C-k> <Plug>(neosnippet_expand_or_jump)
+            endif
 
             " Enable neosnippet snipmate compatibility mode
             let g:neosnippet#enable_snipmate_compatibility = 1
