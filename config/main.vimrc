@@ -651,6 +651,8 @@
         endif
 
         if isdirectory(expand("~/.vim/bundle/python-mode"))
+            " Use the runtime syntax instead of python-mode's 2000-line sync.
+            let g:pymode_syntax = get(g:, 'pymode_syntax', 0)
             " Do not start a second linter on write or cursor movement.
             let g:pymode_lint = 0
             let g:pymode_trim_whitespaces = 0
@@ -709,7 +711,9 @@
 
     " Rainbow {
         if isdirectory(expand("~/.vim/bundle/rainbow/"))
-            let g:rainbow_active = 1 "0 if you want to enable it later via :RainbowToggle
+            let g:rainbow_active = 1
+            " Avoid recursive bracket regions on Python lists and dicts.
+            let g:rainbow_conf = get(g:, 'rainbow_conf', {'separately': {'python': 0}})
         endif
     "}
 

@@ -37,6 +37,12 @@ Caps Lock→左 Ctrl 是包内可选功能，并且默认安装。若不需要�
 - Vim 8.0.0902 及以上且支持后台任务时，使用 PATH 中的 `python` 或 `python3` 在后台检查语法，不执行被编辑的代码。语法错误仍会标在对应行，修正并保存后清除。没有可用解释器时跳过。可在 `~/.vimrc.before.local` 加入 `let g:spf13_python_async_check = 0` 关闭后台检查。
 - 没有 Lua（包括包内 Vim 8.1）或 Vim 版本达到 8.2.1066 时，跳过旧版 neocomplete。插入模式下用 `Ctrl+N` / `Ctrl+P` 补全单词，`Ctrl+K` 展开代码片段。Git Bash 自带的 Vim 不加载依赖嵌入式 Python 的 Python-mode。
 
+### Python 文件出现 `redrawtime exceeded, syntax highlighting disabled`
+
+按 `Esc`，输入 `:SyntaxFix` 后回车。它只对当前 Python 缓冲区启用轻量高亮并执行 Vim 原生重绘，不修改文件，也不改变 `Ctrl+L` 的窗口切换快捷键。
+
+安装包默认使用 Vim 自带的 Python 高亮，不叠加彩虹括号。打开大文件或密集数据时会限制向前查找语法上下文的范围。普通 Python 行最多高亮到第 800 列，密集数据为 400 列，执行 `:SyntaxFix` 后为 240 列。极长的多行字符串可能需要从起始位置重新查看。其他语言的设置不变。
+
 ## 中文编码兼容（Windows 10/11）
 
 - Vim 内部和新建文件统一使用 UTF-8。

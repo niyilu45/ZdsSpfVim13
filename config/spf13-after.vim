@@ -5,6 +5,44 @@ if get(g:, 'spf13_legacy_neocomplete_disabled', 0) && exists('#neosnippet#Insert
     autocmd! neosnippet InsertEnter
 endif
 
+" Bound the search for a preceding def/class on long jumps. Keep the
+" runtime's full multiline context for smaller Python files.
+function! s:PythonSyntax() abort
+    let bytes = line2byte(line('$') + 1)
+    if get(b:, 'spf13_light_syntax', 0)
+        " Retry a timed-out buffer with a smaller window until it is closed.
+        setlocal synmaxcol=240
+        syntax sync minlines=20 maxlines=80
+    elseif bytes > 256 * line('$')
+        " Dense generated data: limit both the columns and rows parsed.
+        setlocal synmaxcol=400
+        syntax sync minlines=40 maxlines=120
+    else
+        setlocal synmaxcol=800
+        if line('$') >= 2000 || bytes >= 262144
+            syntax sync minlines=80 maxlines=300
+        endif
+    endif
+endfunction
+
+function! s:SyntaxFix() abort
+    if &l:syntax ==# 'python'
+        let b:spf13_light_syntax = 1
+        call s:PythonSyntax()
+    endif
+    " Normal Ctrl-L is mapped to window navigation in spf13.
+    execute "normal! \<C-L>"
+endfunction
+
+if has('syntax')
+    augroup spf13_syntax
+        autocmd!
+        autocmd Syntax python call <SID>PythonSyntax()
+        autocmd BufWinEnter * if &l:syntax ==# 'python' | call <SID>PythonSyntax() | endif
+    augroup END
+    command! SyntaxFix call <SID>SyntaxFix()
+endif
+
 " Old saved views can restore the Python 2 completion function on BufWinEnter.
 " MSYS Vim may load an incompatible native Python DLL even with +python3/dyn.
 function! s:PythonCompletion() abort
